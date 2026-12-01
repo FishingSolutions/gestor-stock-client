@@ -12,6 +12,7 @@ import {
   updateProduct,
 } from '../../../features/products/services/productsService'
 import { validateNonNegativeNumber } from '../../../features/products/utils/numericFieldValidation'
+import { toActivoBoolean } from '../../../features/products/utils/productPayload'
 
 const inputClassName =
   'h-10 w-full rounded bg-cream-100 px-3 text-[12.5px] text-brown-900 outline-none transition placeholder:text-brown-400 focus:bg-white focus:ring-2 focus:ring-rust-500/20'
@@ -143,6 +144,8 @@ export default function ProductDetailDrawer({
     setServerError(null)
 
     try {
+      const nuevoActivo = toActivoBoolean(form.activo)
+
       // Si cambia el stock, el RPC ajustar_stock es el dueño del número:
       // el update de acá no lo toca (envía el stock sin cambios) para no
       // doble-contar, y el movimiento sale con los valores del servidor
@@ -162,7 +165,9 @@ export default function ProductDetailDrawer({
         })
       }
 
-      onUpdated?.()
+      // El listado usa el estado guardado para no ocultar el producto cuando
+      // el filtro activo es el opuesto (p. ej. desactivar desde "Activos").
+      onUpdated?.({ activo: nuevoActivo })
       onClose()
     } catch (error) {
       setServerError(
