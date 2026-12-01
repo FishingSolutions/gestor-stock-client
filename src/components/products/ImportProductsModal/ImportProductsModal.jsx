@@ -454,8 +454,7 @@ export default function ImportProductsModal({ onClose, onImported }) {
                 )}
                 {analisis.ia?.usada && (
                   <p className="mt-1.5 text-[11px] text-brown-500">
-                    Modelo {analisis.ia.modelo} · {analisis.ia.ms} ms · se enviaron solo encabezados y
-                    {` ${Math.min(10, filas.length)} `}filas de muestra con los números enmascarados.
+                    Las columnas del archivo se identificaron automáticamente
                   </p>
                 )}
 
