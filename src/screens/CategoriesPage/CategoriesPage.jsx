@@ -1,14 +1,20 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pencil, Plus, Tag, Trash2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import ConfirmDialog from '../../components/ui/ConfirmDialog/ConfirmDialog'
 import ErrorState from '../../components/ui/ErrorState/ErrorState'
+import CategoryProductsPanel from '../../components/categories/CategoryProductsPanel/CategoryProductsPanel'
 import {
   deleteCategory,
   fetchCategories,
   saveCategory,
 } from '../../features/categories/services/categoriesService'
+import {
+  countProductsByCategory,
+  productsOfCategory,
+} from '../../features/categories/utils/categoryProducts'
 import { validateCategoryName } from '../../features/categories/utils/categoryValidation'
+import { fetchProducts } from '../../features/products/services/productsService'
 
 const emptyForm = { id: null, nombre: '', descripcion: '' }
 
@@ -16,6 +22,7 @@ export default function CategoriesPage() {
   const { profile } = useAuth()
   const isAdmin = profile?.rol?.toLowerCase() === 'administrador'
   const [categories, setCategories] = useState([])
+  const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [form, setForm] = useState(null)
@@ -23,25 +30,42 @@ export default function CategoriesPage() {
   const [deleting, setDeleting] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [formError, setFormError] = useState('')
+  const [selectedCategoryId, setSelectedCategoryId] = useState(null)
+
+  const load = useCallback(async () => {
+    const [nextCategories, nextProducts] = await Promise.all([
+      fetchCategories(),
+      fetchProducts(),
+    ])
+    return { nextCategories, nextProducts }
+  }, [])
 
   const reload = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      setCategories(await fetchCategories())
+      const { nextCategories, nextProducts } = await load()
+      setCategories(nextCategories)
+      setProducts(nextProducts)
+      setSelectedCategoryId((current) =>
+        nextCategories.some((category) => category.id_categoria === current)
+          ? current
+          : null,
+      )
     } catch (cause) {
       setError(cause)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [load])
 
   useEffect(() => {
     let active = true
-    fetchCategories()
-      .then((result) => {
+    load()
+      .then(({ nextCategories, nextProducts }) => {
         if (active) {
-          setCategories(result)
+          setCategories(nextCategories)
+          setProducts(nextProducts)
           setLoading(false)
         }
       })
@@ -54,7 +78,21 @@ export default function CategoriesPage() {
     return () => {
       active = false
     }
-  }, [])
+  }, [load])
+
+  const productCounts = useMemo(
+    () => countProductsByCategory(products),
+    [products],
+  )
+
+  const selectedCategory = selectedCategoryId
+    ? categories.find((category) => category.id_categoria === selectedCategoryId) ?? null
+    : null
+
+  const selectedProducts = useMemo(
+    () => productsOfCategory(products, selectedCategory?.id_categoria),
+    [products, selectedCategory],
+  )
 
   const handleSave = async (event) => {
     event.preventDefault()
@@ -97,6 +135,10 @@ export default function CategoriesPage() {
     }
   }
 
+  const openCategory = (category) => {
+    setSelectedCategoryId(category.id_categoria)
+  }
+
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-[1460px] flex-col overflow-y-auto px-4 py-4 min-[900px]:px-7 min-[900px]:py-6">
       <header className="flex shrink-0 flex-wrap items-start justify-between gap-3">
@@ -107,7 +149,7 @@ export default function CategoriesPage() {
             Organizá los productos por categoría.
           </p>
         </div>
-        {isAdmin && (
+        {isAdmin && !selectedCategory && (
           <button
             type="button"
             onClick={() => setForm({ ...emptyForm })}
@@ -125,6 +167,12 @@ export default function CategoriesPage() {
         </div>
       ) : loading ? (
         <p className="mt-6 text-sm text-brown-500">Cargando categorías…</p>
+      ) : selectedCategory ? (
+        <CategoryProductsPanel
+          category={selectedCategory}
+          products={selectedProducts}
+          onBack={() => setSelectedCategoryId(null)}
+        />
       ) : categories.length === 0 ? (
         <div className="mt-6 rounded-lg border border-dashed border-cream-300 bg-white px-6 py-12 text-center">
           <Tag className="mx-auto text-brown-400" size={24} />
@@ -134,37 +182,56 @@ export default function CategoriesPage() {
       ) : (
         <div className="mt-5 overflow-hidden rounded-lg border border-cream-200 bg-white">
           <ul className="divide-y divide-cream-200">
-            {categories.map((category) => (
-              <li key={category.id_categoria} className="flex items-center gap-3 px-4 py-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cream-100 text-rust-600">
-                  <Tag size={16} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-brown-900">{category.nombre}</p>
-                  <p className="truncate text-xs text-brown-500">{category.descripcion || 'Sin descripción'}</p>
-                </div>
-                {isAdmin && (
-                  <div className="flex shrink-0 gap-1">
-                    <button
-                      type="button"
-                      aria-label={`Editar ${category.nombre}`}
-                      onClick={() => setForm({ ...category })}
-                      className="rounded p-2 text-brown-500 transition-colors hover:bg-cream-100 hover:text-rust-600"
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Eliminar ${category.nombre}`}
-                      onClick={() => setDeleteTarget(category)}
-                      className="rounded p-2 text-brown-500 transition-colors hover:bg-stock-red-bg hover:text-wine-600"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
+            {categories.map((category) => {
+              const count = productCounts.get(category.id_categoria) ?? 0
+              return (
+                <li key={category.id_categoria} className="flex items-center gap-3 px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => openCategory(category)}
+                    aria-label={`Ver productos de ${category.nombre}`}
+                    className="group flex min-w-0 flex-1 items-center gap-3 rounded text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-rust-500/30"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cream-100 text-rust-600 transition-colors group-hover:bg-cream-200">
+                      <Tag size={16} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-sm font-semibold text-brown-900">
+                          {category.nombre}
+                        </span>
+                        <span className="shrink-0 rounded-full bg-cream-100 px-2 py-0.5 text-[10.5px] font-semibold text-brown-600">
+                          {count} {count === 1 ? 'producto' : 'productos'}
+                        </span>
+                      </span>
+                      <span className="block truncate text-xs text-brown-500">
+                        {category.descripcion || 'Sin descripción'}
+                      </span>
+                    </span>
+                  </button>
+                  {isAdmin && (
+                    <div className="flex shrink-0 gap-1">
+                      <button
+                        type="button"
+                        aria-label={`Editar ${category.nombre}`}
+                        onClick={() => setForm({ ...category })}
+                        className="rounded p-2 text-brown-500 transition-colors hover:bg-cream-100 hover:text-rust-600"
+                      >
+                        <Pencil size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Eliminar ${category.nombre}`}
+                        onClick={() => setDeleteTarget(category)}
+                        className="rounded p-2 text-brown-500 transition-colors hover:bg-stock-red-bg hover:text-wine-600"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         </div>
       )}
