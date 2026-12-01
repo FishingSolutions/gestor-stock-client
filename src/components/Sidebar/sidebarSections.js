@@ -15,7 +15,7 @@ export const sidebarSections = [
     items: [
       { icon: Package, label: 'Productos', to: '/productos' },
       { icon: Tag, label: 'Movimientos', to: '/movimientos' },
-      { icon: FolderTree, label: 'Categorías' },
+      { icon: FolderTree, label: 'Categorías', to: '/categorias' },
       { icon: FolderTree, label: 'Stock bajo' },
     ],
   },
