@@ -1,5 +1,8 @@
 import { supabase } from '../../../lib/supabase'
-import { buildProductUpdatePayload } from '../utils/productPayload'
+import {
+  buildProductUpdatePayload,
+  toActivoBoolean,
+} from '../utils/productPayload'
 
 const PRODUCT_FIELDS =
   'id_producto, codigo, nombre, descripcion, precio_costo, precio_venta, stock_actual, stock_minimo, stock_maximo, activo, id_categoria'
@@ -14,6 +17,8 @@ async function fetchAllProducts() {
     const { data, error } = await supabase
       .from('producto')
       .select(PRODUCT_FIELDS)
+      // El borrado es lógico: los eliminados no deben aparecer ni contarse.
+      .eq('eliminado', false)
       .order('id_producto', { ascending: false })
       .range(from, from + BATCH_SIZE - 1)
 
@@ -82,7 +87,7 @@ export async function createProduct({
       stock_actual: Number(stockActual) || 0,
       stock_minimo: Number(stockMinimo) || 0,
       stock_maximo: Number(stockMaximo) || 0,
-      activo: activo === 'activo',
+      activo: toActivoBoolean(activo),
       id_categoria: idCategoria,
     })
     .select('id_producto')

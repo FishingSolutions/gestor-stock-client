@@ -43,8 +43,10 @@ export default function ProductsPage() {
  const stateProduct = location.state?.productId
   ? products.find((product) => product.id === location.state.productId) ?? null
   : null
-  const productDrawerOpen =
-   drawerOpen || Boolean(chatbotDraft) || Boolean(stateProduct) || Boolean(detail)
+ // Cada drawer tiene su propio disparador: el detalle (ver/editar) no debe
+ // montar también el formulario de "Nuevo producto" detrás.
+ const newProductOpen = drawerOpen || Boolean(chatbotDraft)
+ const detailOpen = Boolean(stateProduct || detail)
 
  const closeProductDrawer = () => {
   setDrawerOpen(false)
@@ -53,6 +55,20 @@ export default function ProductsPage() {
   if (location.state?.productDraft || location.state?.productId) {
    navigate(location.pathname, { replace: true, state: null })
   }
+ }
+
+ // Tras guardar, si el nuevo estado quedaría oculto por el filtro actual,
+ // lo seguimos mostrando para que el cambio se pueda comprobar.
+ const handleProductUpdated = (changes) => {
+  reload()
+
+  if (typeof changes?.activo !== 'boolean') return
+
+  setActiveFilter((current) => {
+   if (current === 'activos' && !changes.activo) return 'inactivos'
+   if (current === 'inactivos' && changes.activo) return 'activos'
+   return current
+  })
  }
 
  const categoryOptions = useMemo(() => {
@@ -306,7 +322,7 @@ export default function ProductsPage() {
     )}
    </div>
 
-   {productDrawerOpen && (
+   {newProductOpen && (
     <ProductDrawer
      categories={categoryOptions}
      initialValues={chatbotDraft}
@@ -315,14 +331,14 @@ export default function ProductsPage() {
     />
    )}
 
-   {productDrawerOpen && (stateProduct || detail) && (
+   {detailOpen && (
     <ProductDetailDrawer
      product={detail?.product ?? stateProduct}
      initialMode={detail?.mode ?? 'view'}
      canManage={isAdmin}
      categories={categoryOptions}
      onClose={closeProductDrawer}
-     onUpdated={reload}
+     onUpdated={handleProductUpdated}
      onDeleted={reload}
     />
    )}
