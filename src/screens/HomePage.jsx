@@ -10,7 +10,7 @@ import StockActivityCard from '../components/dashboard/StockActivityCard/StockAc
 import { useProducts } from '../features/products/hooks/useProducts'
 import { useMovements } from '../features/movements/hooks/useMovements'
 import { buildInventoryKpis } from '../features/products/utils/kpis'
-import { buildCategoryValue, buildLowStockProducts } from '../features/products/utils/dashboard'
+import { buildCategoryValue, summarizeLowStock } from '../features/products/utils/dashboard'
 import { exportMovementsCsv } from '../features/movements/utils/movements'
 
 // La rueda es lo único que necesita Recharts (~400KB): se parte en su
@@ -46,7 +46,7 @@ const HomePage = () => {
   const [detailsOpen, setDetailsOpen] = useState(false)
   const kpis = useMemo(() => buildInventoryKpis(products), [products])
   const categoryValue = useMemo(() => buildCategoryValue(products), [products])
-  const lowStockProducts = useMemo(() => buildLowStockProducts(products), [products])
+  const lowStock = useMemo(() => summarizeLowStock(products), [products])
 
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-[1460px] flex-col px-4 py-4 min-[900px]:px-7 min-[900px]:py-6">
@@ -150,7 +150,7 @@ const HomePage = () => {
               days={days}
               className="xl:col-span-2"
             />
-            <LowStockCard products={lowStockProducts} />
+            <LowStockCard products={lowStock.products} />
           </div>
         </div>
       )}
