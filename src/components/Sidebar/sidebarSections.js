@@ -1,4 +1,4 @@
-import { BarChart3, FolderTree, LayoutDashboard, Package, Tag } from 'lucide-react'
+import { BarChart3, FolderTree, LayoutDashboard, Package, Tag, TriangleAlert } from 'lucide-react'
 
 /**
  * Configuración de las secciones de la Sidebar.
@@ -16,7 +16,7 @@ export const sidebarSections = [
       { icon: Package, label: 'Productos', to: '/productos' },
       { icon: Tag, label: 'Movimientos', to: '/movimientos' },
       { icon: FolderTree, label: 'Categorías', to: '/categorias' },
-      { icon: FolderTree, label: 'Stock bajo' },
+      { icon: TriangleAlert, label: 'Stock bajo', to: '/stock-bajo' },
     ],
   },
   {

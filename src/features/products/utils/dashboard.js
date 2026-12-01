@@ -1,4 +1,4 @@
-import { getStockLevel } from './stock'
+import { getStockLevel } from './stock.js'
 
 const numberFormat = new Intl.NumberFormat('es-AR')
 
@@ -58,23 +58,54 @@ export function buildCategoryValue(products = []) {
   return { items, total: Math.round(total) }
 }
 
+// Prioridad de reposición: primero lo que no tiene stock, después lo crítico
+// y por último lo que llegó al mínimo.
+const LEVEL_PRIORITY = { empty: 0, critical: 1, low: 2 }
+
+function stockSeverity(product) {
+  const stock = Number(product.stockActual) || 0
+  const min = Number(product.stockMinimo) || 0
+  if (stock <= 0) return -1
+  if (min <= 0) return Number.POSITIVE_INFINITY
+  return stock / min
+}
+
 /**
  * Productos activos con stock bajo / crítico / sin stock, ordenados por
- * gravedad: primero los que no tienen nada, después los más por debajo
- * de su mínimo.
+ * gravedad: primero los que no tienen nada, después los que están más por
+ * debajo de su mínimo y al final los que llegaron al mínimo.
  */
 export function buildLowStockProducts(products = []) {
-  const severity = (product) => {
-    const stock = Number(product.stockActual) || 0
-    const min = Number(product.stockMinimo) || 0
-    if (stock <= 0) return -1
-    if (min <= 0) return Number.POSITIVE_INFINITY
-    return stock / min
-  }
-
   return products
     .filter((product) => product.activo)
     .map((product) => ({ ...product, level: getStockLevel(product) }))
     .filter(({ level }) => level.code !== 'ok')
-    .sort((a, b) => severity(a) - severity(b))
+    .sort((a, b) => {
+      const priority =
+        (LEVEL_PRIORITY[a.level.code] ?? 99) - (LEVEL_PRIORITY[b.level.code] ?? 99)
+      if (priority !== 0) return priority
+
+      const severity = stockSeverity(a) - stockSeverity(b)
+      if (severity !== 0) return severity
+
+      return (a.nombre ?? '').localeCompare(b.nombre ?? '', 'es')
+    })
+}
+
+/**
+ * Resumen único para la sección "Stock bajo" y los KPIs del dashboard.
+ * `low` incluye crítico + reponer (coincide con el KPI "Stock bajo") y
+ * `out` son los que no tienen stock (KPI "Sin stock").
+ */
+export function summarizeLowStock(products = []) {
+  const list = buildLowStockProducts(products)
+  let out = 0
+  let low = 0
+
+  list.forEach(({ level }) => {
+    if (level.code === 'empty') out += 1
+    else low += 1
+  })
+
+  return { products: list, out, low, total: list.length }
 }

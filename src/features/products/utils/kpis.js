@@ -1,4 +1,4 @@
-import { getStockLevel } from './stock'
+import { summarizeLowStock } from './dashboard.js'
 
 const numberFormat = new Intl.NumberFormat('es-AR')
 
@@ -10,13 +10,9 @@ export function buildInventoryKpis(products = []) {
     (sum, product) => sum + (Number(product.stockActual) || 0),
     0,
   )
-  const low = activeProducts.filter((product) => {
-    const { code } = getStockLevel(product)
-    return code === 'low' || code === 'critical'
-  }).length
-  const out = activeProducts.filter(
-    (product) => (Number(product.stockActual) || 0) <= 0,
-  ).length
+  // Mismo criterio y mismo origen que la sección "Stock bajo": así el
+  // contador del dashboard siempre coincide con el listado.
+  const { low, out } = summarizeLowStock(products)
   const value = products.reduce(
     (sum, product) =>
       sum +

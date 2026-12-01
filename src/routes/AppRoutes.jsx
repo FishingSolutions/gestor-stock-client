@@ -6,6 +6,7 @@ import LoginPage from '../screens/LoginPage'
 import ProductsPage from '../screens/ProductsPage/ProductsPage'
 import MovimientosPage from '../screens/MovimientosPage/MovimientosPage'
 import CategoriesPage from '../screens/CategoriesPage/CategoriesPage'
+import StockBajoPage from '../screens/StockBajoPage/StockBajoPage'
 
 function AppRoutes() {
   return (
@@ -18,6 +19,7 @@ function AppRoutes() {
           <Route path="/productos" element={<ProductsPage />} />
           <Route path="/movimientos" element={<MovimientosPage />} />
           <Route path="/categorias" element={<CategoriesPage />} />
+          <Route path="/stock-bajo" element={<StockBajoPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

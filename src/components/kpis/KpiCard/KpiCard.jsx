@@ -21,7 +21,10 @@ export default function KpiCard({
   const t = tones[tone] ?? tones.blue
 
   return (
-    <div className="min-w-0 rounded-lg bg-white p-3.5">
+    <div
+      aria-label={pending ? `${title}: cargando` : `${title}: ${value}${unit ? ` ${unit}` : ''}`}
+      className="min-w-0 rounded-lg bg-white p-3.5"
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[10.5px] font-semibold uppercase tracking-wide text-brown-500 sm:text-[11px]">
           {title}

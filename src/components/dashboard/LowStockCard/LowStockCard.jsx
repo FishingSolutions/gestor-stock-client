@@ -70,10 +70,10 @@ export default function LowStockCard({ products = [], pending = false, className
 
       <button
         type="button"
-        onClick={() => navigate('/productos')}
+        onClick={() => navigate('/stock-bajo')}
         className="mt-auto flex items-center gap-1.5 pt-3 text-[11.5px] font-semibold text-rust-600 hover:text-rust-700 hover:underline"
       >
-        Ver los {products.length} productos con stock bajo
+        Ver los {products.length} productos para reponer
         <ChevronRight size={13} />
       </button>
     </Card>

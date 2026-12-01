@@ -201,15 +201,17 @@ export default function ProductDetailDrawer({
       subtitle={mode === 'view' ? `${product.codigo} · ${product.categoria || 'Sin categoría'}` : null}
       onClose={requestClose}
       footer={
-        !canManage || mode === 'view' ? (
+        mode === 'view' ? (
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setConfirmOpen(true)}
-              className="push-left h-9 rounded px-3 text-[12.5px] font-semibold text-wine-600 transition-colors hover:text-wine-700 hover:underline hover:decoration-2 hover:underline-offset-4"
-            >
-              Eliminar producto
-            </button>
+            {canManage && (
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(true)}
+                className="push-left h-9 rounded px-3 text-[12.5px] font-semibold text-wine-600 transition-colors hover:text-wine-700 hover:underline hover:decoration-2 hover:underline-offset-4"
+              >
+                Eliminar producto
+              </button>
+            )}
             <div className="ml-auto flex gap-2">
               <button
                 type="button"
@@ -218,13 +220,15 @@ export default function ProductDetailDrawer({
               >
                 Cerrar
               </button>
-              <button
-                type="button"
-                onClick={() => setMode('edit')}
-                className="h-9 rounded bg-rust-600 px-4 text-[12.5px] font-semibold text-cream-50 transition-colors hover:bg-rust-700"
-              >
-                Editar
-              </button>
+              {canManage && (
+                <button
+                  type="button"
+                  onClick={() => setMode('edit')}
+                  className="h-9 rounded bg-rust-600 px-4 text-[12.5px] font-semibold text-cream-50 transition-colors hover:bg-rust-700"
+                >
+                  Editar
+                </button>
+              )}
             </div>
           </div>
         ) : (
