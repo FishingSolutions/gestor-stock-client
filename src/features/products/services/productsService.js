@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabase'
+import { buildProductUpdatePayload } from '../utils/productPayload'
 
 const PRODUCT_FIELDS =
   'id_producto, codigo, nombre, descripcion, precio_costo, precio_venta, stock_actual, stock_minimo, stock_maximo, activo, id_categoria'
@@ -125,33 +126,13 @@ export async function registrarAjusteStock({ idProducto, tipo, cantidad, motivo 
 
 export async function updateProduct(
   id,
-  {
-    codigo,
-    nombre,
-    descripcion,
-    precioCosto,
-    precioVenta,
-    stockActual,
-    stockMinimo,
-    stockMaximo,
-    activo,
-    idCategoria,
-  },
+  values,
 ) {
   const { data, error } = await supabase
     .from('producto')
-    .update({
-      codigo: codigo.trim(),
-      nombre: nombre.trim(),
-      descripcion: descripcion.trim(),
-      precio_costo: Number(precioCosto) || 0,
-      precio_venta: Number(precioVenta) || 0,
-      stock_actual: Number(stockActual) || 0,
-      stock_minimo: Number(stockMinimo) || 0,
-      stock_maximo: Number(stockMaximo) || 0,
-      activo: Boolean(activo),
-      id_categoria: idCategoria || null,
-    })
+    // stock_actual se actualiza exclusivamente por ajustar_stock para que
+    // PostgreSQL registre cada cambio en movimiento_stock.
+    .update(buildProductUpdatePayload(values))
     .eq('id_producto', id)
     .select('id_producto')
     .single()

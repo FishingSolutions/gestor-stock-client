@@ -11,6 +11,7 @@ import {
   registrarAjusteStock,
   updateProduct,
 } from '../../../features/products/services/productsService'
+import { validateNonNegativeNumber } from '../../../features/products/utils/numericFieldValidation'
 
 const inputClassName =
   'h-10 w-full rounded bg-cream-100 px-3 text-[12.5px] text-brown-900 outline-none transition placeholder:text-brown-400 focus:bg-white focus:ring-2 focus:ring-rust-500/20'
@@ -116,11 +117,11 @@ export default function ProductDetailDrawer({
       ['stockMinimo', 'Ingresá el stock mínimo'],
       ['stockMaximo', 'Ingresá el stock máximo'],
     ].forEach(([field, message]) => {
-      if (form[field] === '') {
-        next[field] = message
-      } else if (Number(form[field]) < 0) {
-        next[field] = 'No puede ser negativo'
-      }
+      const validationMessage = validateNonNegativeNumber(form[field], {
+        integer: ['stockActual', 'stockMinimo', 'stockMaximo'].includes(field),
+      })
+      if (validationMessage === 'Este campo es obligatorio.') next[field] = message
+      else if (validationMessage) next[field] = validationMessage
     })
 
     if (stockCambio && !form.motivoAjuste.trim()) {

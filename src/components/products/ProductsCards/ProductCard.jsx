@@ -5,7 +5,14 @@ import ProductActions from '../ProductActions/ProductActions'
 import StockMeter from '../StockMeter/StockMeter'
 import StockTag from '../StockTag/StockTag'
 
-export default function ProductCard({ product }) {
+export default function ProductCard({
+  product,
+  canManage = false,
+  onView,
+  onEdit,
+  onMovements,
+  onDelete,
+}) {
   const level = getStockLevel(product)
 
   return (
@@ -45,7 +52,14 @@ export default function ProductCard({ product }) {
       </div>
 
       <div className="mt-3 pt-2">
-        <ProductActions productName={product.nombre} />
+        <ProductActions
+          productName={product.nombre}
+          canManage={canManage}
+          onView={onView}
+          onEdit={onEdit}
+          onMovements={onMovements}
+          onDelete={onDelete}
+        />
       </div>
     </article>
   )

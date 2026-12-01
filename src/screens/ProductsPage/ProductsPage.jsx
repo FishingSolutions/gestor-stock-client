@@ -43,7 +43,8 @@ export default function ProductsPage() {
  const stateProduct = location.state?.productId
   ? products.find((product) => product.id === location.state.productId) ?? null
   : null
- const productDrawerOpen = drawerOpen || Boolean(chatbotDraft) || Boolean(stateProduct)
+  const productDrawerOpen =
+   drawerOpen || Boolean(chatbotDraft) || Boolean(stateProduct) || Boolean(detail)
 
  const closeProductDrawer = () => {
   setDrawerOpen(false)
@@ -289,7 +290,14 @@ export default function ProductsPage() {
         </div>
 
         <div className="mt-3 flex min-h-0 flex-1 flex-col gap-3 min-[1281px]:hidden">
-         <ProductsCards products={pageItems} />
+          <ProductsCards
+           products={pageItems}
+           canManageProducts={isAdmin}
+           onViewProduct={(product, mode) => setDetail({ product, mode })}
+           onEditProduct={(product, mode) => setDetail({ product, mode })}
+           onMovementsProduct={() => navigate('/movimientos')}
+           onDeleteProduct={(product) => setDeleteTarget(product)}
+          />
          <ProductsFooter variant="mobile" {...footerProps} />
         </div>
        </>
