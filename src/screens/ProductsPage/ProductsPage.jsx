@@ -14,6 +14,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog/ConfirmDialog'
 import ErrorState from '../../components/ui/ErrorState/ErrorState'
 import { deleteProduct } from '../../features/products/services/productsService'
 import { useProducts } from '../../features/products/hooks/useProducts'
+import { resolveActiveFilterForChange } from '../../features/products/utils/activeFilter'
 import { exportarProductosExcel } from '../../features/import/utils/exportProducts'
 import { useAuth } from '../../context/AuthContext'
 
@@ -29,6 +30,7 @@ export default function ProductsPage() {
  const [deleting, setDeleting] = useState(false)
  const [importOpen, setImportOpen] = useState(false)
  const [exportError, setExportError] = useState(null)
+ const [statusNotice, setStatusNotice] = useState(null)
 
  const [search, setSearch] = useState('')
  const [category, setCategory] = useState('all')
@@ -57,17 +59,25 @@ export default function ProductsPage() {
   }
  }
 
- // Tras guardar, si el nuevo estado quedaría oculto por el filtro actual,
- // lo seguimos mostrando para que el cambio se pueda comprobar.
+ // Tras guardar, si el nuevo estado no coincide con el filtro actual pasamos
+ // a "Ambos" (nunca al filtro opuesto). Así el producto editado sigue
+ // visible, se ve su nuevo estado y también el resto del inventario, sin
+ // que parezca que se modificaron todos los productos.
  const handleProductUpdated = (changes) => {
   reload()
 
   if (typeof changes?.activo !== 'boolean') return
+  // Solo los cambios de estado justifican el aviso y el ajuste de filtro.
+  if (changes.estadoCambiado === false) return
 
-  setActiveFilter((current) => {
-   if (current === 'activos' && !changes.activo) return 'inactivos'
-   if (current === 'inactivos' && changes.activo) return 'activos'
-   return current
+  const nextFilter = resolveActiveFilterForChange(activeFilter, changes.activo)
+
+  setActiveFilter(nextFilter)
+  setStatusNotice({
+   id: changes.id ?? null,
+   nombre: changes.nombre?.trim() || 'El producto',
+   activo: changes.activo,
+   filterChanged: nextFilter !== activeFilter,
   })
  }
 
@@ -130,6 +140,10 @@ export default function ProductsPage() {
   (currentPage - 1) * pageSize,
   currentPage * pageSize,
  )
+
+ const noticeProduct = statusNotice?.id
+  ? products.find((product) => product.id === statusNotice.id) ?? null
+  : null
 
  const resetPage = () => setPage(1)
 
@@ -234,6 +248,38 @@ export default function ProductsPage() {
       >
        Cerrar
       </button>
+     </div>
+    )}
+
+    {statusNotice && (
+     <div
+      role="status"
+      className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded bg-stock-green-bg px-3 py-2 text-[11.5px] text-brown-700"
+     >
+      <span>
+       <b>{statusNotice.nombre}</b> ahora está{' '}
+       <b>{statusNotice.activo ? 'Activo' : 'Inactivo'}</b>.
+       {statusNotice.filterChanged &&
+        ' Se muestran todos los productos para que puedas verificarlo.'}
+      </span>
+      <div className="flex items-center gap-3">
+       {noticeProduct && (
+        <button
+         type="button"
+         onClick={() => setDetail({ product: noticeProduct, mode: 'view' })}
+         className="font-semibold text-rust-600 underline-offset-2 hover:underline"
+        >
+         Ver producto
+        </button>
+       )}
+       <button
+        type="button"
+        onClick={() => setStatusNotice(null)}
+        className="font-semibold text-brown-500 underline-offset-2 hover:underline"
+       >
+        Ocultar
+       </button>
+      </div>
      </div>
     )}
 

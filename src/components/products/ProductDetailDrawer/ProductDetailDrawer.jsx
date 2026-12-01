@@ -165,9 +165,14 @@ export default function ProductDetailDrawer({
         })
       }
 
-      // El listado usa el estado guardado para no ocultar el producto cuando
-      // el filtro activo es el opuesto (p. ej. desactivar desde "Activos").
-      onUpdated?.({ activo: nuevoActivo })
+      // El listado decide el filtro y el aviso a partir del estado guardado.
+      // `estadoCambiado` evita avisar cuando solo se editaron otros campos.
+      onUpdated?.({
+        id: product.id,
+        nombre: form.nombre,
+        activo: nuevoActivo,
+        estadoCambiado: nuevoActivo !== product.activo,
+      })
       onClose()
     } catch (error) {
       setServerError(
